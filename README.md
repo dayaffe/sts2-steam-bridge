@@ -2,7 +2,7 @@
 
 Experimental Linux server for connecting the STS2 Mobile iPhone launcher to friends hosting Slay the Spire 2 on Steam. The iPhone runs the game locally. The server owns the Steam networking session and forwards the game's packets.
 
-**Live multiplayer joining remains unresolved.** Steam sign-in, friend discovery, lobby entry and native peer connection have worked in live tests. The phone then disconnected before exchanging game packets: the bridge refused the host's first message because Steam reports channel -1 for connection messages. That refusal is fixed but not yet verified live. The 54 automated bridge tests exercise an in-process backend, the client adapter, the native channel mapping, offline grace and lobby refusal text. The Steamworks backend itself runs only against live Steam; `tools/SteamBridgeProbe` checks its join path from the server.
+**Live multiplayer joining remains unresolved.** Steam sign-in, friend discovery, lobby entry and native peer connection have worked in live tests. The phone then disconnected before exchanging game packets: the bridge refused the host's first message because Steam reports channel -1 for connection messages. That refusal is fixed but not yet verified live. The 56 automated bridge tests exercise an in-process backend, the client adapter, the native channel mapping, offline grace and lobby refusal text. The Steamworks backend itself runs only against live Steam; `tools/SteamBridgeProbe` checks its join path from the server.
 
 ## Included code
 
@@ -50,7 +50,7 @@ For a runnable server, use the setup script to provision `libsteam_api.so` besid
 
 ## Source and license
 
-Extracted from `dayaffe/sts2-ios-launcher-public` at commit `f01de8f5f816f6d0297fcd56507d472876681d38`, corresponding to launcher release 1.2.6. The server and shared protocol source files retain their original contents. Standalone project wiring, SDK discovery and documentation were adapted for this repository. The adapter test fixture comes from `src/STS2Mobile.GameHost/SteamBridgeNetClient.cs` in that commit. [Original source](https://github.com/dayaffe/sts2-ios-launcher-public/tree/f01de8f5f816f6d0297fcd56507d472876681d38)
+Extracted from `dayaffe/sts2-ios-launcher-public` at commit `f01de8f5f816f6d0297fcd56507d472876681d38`, corresponding to launcher release 1.2.6. The server and shared protocol source have changed since the extraction; this repository now owns the server, and the launcher keeps a synced copy. Standalone project wiring, SDK discovery and documentation were adapted for this repository. The adapter test fixture mirrors the launcher's `src/STS2Mobile.GameHost/SteamBridgeNetClient.cs` and must stay identical to it, as must the shared protocol project. [Original source](https://github.com/dayaffe/sts2-ios-launcher-public/tree/f01de8f5f816f6d0297fcd56507d472876681d38)
 
 The compatible iPhone build and SideStore source are published in the launcher repository. [Launcher release 1.2.6](https://github.com/dayaffe/sts2-ios-launcher-public/releases/tag/v1.2.6)
 
