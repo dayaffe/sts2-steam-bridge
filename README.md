@@ -2,7 +2,7 @@
 
 Experimental Linux server for connecting the STS2 Mobile iPhone launcher to friends hosting Slay the Spire 2 on Steam. The iPhone runs the game locally. The server owns the Steam networking session and forwards the game's packets.
 
-**Live multiplayer joining remains unresolved.** Steam sign-in, friend discovery, lobby entry and native peer connection have worked in live tests. The phone then disconnected before exchanging game packets: the bridge refused the host's first message because Steam reports channel -1 for connection messages. That refusal is fixed but not yet verified live. The 44 automated bridge tests exercise an in-process backend, the client adapter and the native channel mapping.
+**Live multiplayer joining remains unresolved.** Steam sign-in, friend discovery, lobby entry and native peer connection have worked in live tests. The phone then disconnected before exchanging game packets: the bridge refused the host's first message because Steam reports channel -1 for connection messages. That refusal is fixed but not yet verified live. The 54 automated bridge tests exercise an in-process backend, the client adapter, the native channel mapping, offline grace and lobby refusal text. The Steamworks backend itself runs only against live Steam; `tools/SteamBridgeProbe` checks its join path from the server.
 
 ## Included code
 
@@ -10,6 +10,7 @@ Experimental Linux server for connecting the STS2 Mobile iPhone launcher to frie
 - `src/STS2Mobile.SteamBridge.Protocol` contains the shared WebSocket client, control messages and packet framing.
 - `ops/steam-bridge` contains the Docker image, Compose configuration, AppArmor profile and Linux setup script.
 - `tools/SteamBridgeInspector` inspects the multiplayer API in an owner's desktop game assembly.
+- `tools/SteamBridgeProbe` stands in for the phone on the server: it joins a friend's lobby with the bridge's own Steam account and reports whether the host's first game message arrives. It needs no second Steam account and never sends game packets.
 - `tests/SteamBridge.Tests` contains the protocol, lifecycle and friend-discovery tests. Its `Fixtures` directory includes the launcher adapter so compatibility tests build independently of the iPhone application.
 
 ## Setup
@@ -41,6 +42,7 @@ Complete sign-in, TLS, pairing, maintenance and acceptance-test instructions are
 ```sh
 dotnet test tests/SteamBridge.Tests
 dotnet build tools/SteamBridgeInspector
+dotnet build tools/SteamBridgeProbe
 dotnet publish src/STS2Mobile.SteamBridge -c Release -r linux-x64 --self-contained true -o .work/steam-bridge-publish
 ```
 

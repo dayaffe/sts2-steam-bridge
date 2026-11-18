@@ -150,6 +150,20 @@ public sealed class BridgeFlowTests
         Assert.Empty(fixture.Backend.Sent);
     }
 
+    [Fact]
+    public async Task HostBurstOfManySmallPacketsReachesASlowPhoneInOrder()
+    {
+        await using var fixture = await Fixture.StartAsync();
+        using WebSocket socket = await fixture.OpenAsync();
+        await ReadAsync(socket); // hello
+        // A host sends many small messages at once around run start; the session holds them for a phone reading later.
+        for (int i = 0; i < 500; i++) fixture.Backend.Packet!(new BridgePacket(HostId, 0, true, BitConverter.GetBytes(i)));
+        for (int i = 0; i < 500; i++)
+            Assert.Equal(i, BitConverter.ToInt32(BridgePacket.Decode(await ReadAsync(socket)).Payload));
+        Assert.False(fixture.Backend.Detached.Task.IsCompleted);
+        socket.Abort();
+    }
+
     [Theory]
     [InlineData(NetTransferMode.Reliable)]
     [InlineData(NetTransferMode.Unreliable)]
@@ -410,6 +424,7 @@ public sealed class BridgeFlowTests
         private int _attached;
         private Action<BridgePacket>? _packet;
         public Action<BridgeEvent>? Notify { get; private set; }
+        public Action<BridgePacket>? Packet => _packet;
         public List<BridgePacket> Sent { get; } = [];
         public List<BridgeCommand> Commands { get; } = [];
         public TaskCompletionSource Attached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

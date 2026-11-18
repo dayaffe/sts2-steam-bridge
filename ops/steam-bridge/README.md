@@ -21,6 +21,8 @@ The permanent HTTP endpoint never initializes Steam's game API. An authenticated
 
 The iPhone disconnects on backgrounding, leaving the game, or an explicit Disconnect. Closing the pairing panel keeps the connection while the game remains in the foreground; use Disconnect to end it explicitly. An abrupt connection loss is detected by 15-second WebSocket pings with a 15-second reply deadline. Resuming requires an explicit connection; gameplay packets are never replayed. While connected, this session still uses the account for Slay the Spire 2.
 
+If the server's Steam client briefly loses its connection to Steam's servers, a ready session is kept for up to 20 seconds, because an established peer connection can survive that. The server logs the loss and the recovery; past 20 seconds the session ends as before. An account change or lost ownership still ends it at once.
+
 `STEAM_BRIDGE_MANAGE_STEAM=1` is set by the supplied Compose file and is accepted only inside Docker. Outside this dedicated container, the service can end its game worker but does not terminate the user's desktop Steam client.
 
 ## Prepare on Linux
@@ -83,7 +85,7 @@ Server greeting: `{"type":"hello","protocol":1,"status":{...}}`. Steam IDs and l
 
 Text commands have `id` and `type`: `status`, `friends`, `join` (`lobbyId`), `connect` (`virtualPort`, `channels`) and `disconnect`. Replies have `type=result`, the request `id`, `ok`, and `data` or `error`. Control commands are bounded to 8 KiB and have a 20-second deadline. Native transport opening is distinct from the game's successful handshake.
 
-Binary messages preserve an entire original game packet in one WebSocket message: ASCII `S2B1` (4 bytes), reliability byte (0/1), reserved zero byte, little-endian channel u16, peer Steam ID u64, then the unchanged payload. Payload limit is 512 KiB, matching the audited Steam send limit. Outgoing queues are bounded to 64 messages. Oversize, invalid envelopes, unknown peers, unauthorized channels, slow-reader queue overflow and account changes terminate or refuse the session. Game packets and credentials are not logged.
+Binary messages preserve an entire original game packet in one WebSocket message: ASCII `S2B1` (4 bytes), reliability byte (0/1), reserved zero byte, little-endian channel u16, peer Steam ID u64, then the unchanged payload. Payload limit is 512 KiB, matching the audited Steam send limit. The server holds up to 8 MiB for a phone that reads slowly, so a host's burst of many small messages is delivered in order. Oversize or invalid envelopes, slow-reader overflow past that limit and account changes end the session, with the reason in the server log. Packets for an unknown peer or unauthorized channel never reach Steam. Like the game's own SteamClient, the server drops a phone packet that Steam refuses, or one that arrives after the host connection closed, instead of ending the session; it logs the first drop and every hundredth. Phone packets queue for the Steam thread without waiting for each send, and the thread wakes as soon as a command or packet arrives. Friend presence stops refreshing while a game connection is open. Game packets and credentials are not logged.
 
 ## Validation
 
@@ -91,6 +93,17 @@ Binary messages preserve an entire original game packet in one WebSocket message
 dotnet test tests/SteamBridge.Tests
 dotnet build tools/SteamBridgeInspector
 ```
+
+### Server-side join probe
+
+The probe checks the join path from the server itself, without the phone or a new IPA. It uses the bridge's own Steam account, so it needs no second account; a friend still hosts as in a phone test. Disconnect the phone first: the bridge serves one session at a time. From the repository root on the server:
+
+```sh
+dotnet run --project tools/SteamBridgeProbe
+dotnet run --project tools/SteamBridgeProbe -- --friend '<friend name or Steam ID>'
+```
+
+The first command starts Steam, lists friends hosting the game and invitations, then exits. The second joins that friend's lobby, opens the Steam connection, waits for the host's first game message and listens 15 more seconds (`--listen` changes this). It reads the Steam ID from `.work/steam-bridge/compose.env` (or `--steam-id`) and the token from the state directory (or `--token-file`), and connects only to the local bridge port. It never sends game packets: the host sees a player connect and leave, and nothing joins the host's game. `PASS` means the bridge can reach the game's handshake; the phone still has to complete it. Because the probe never answers, the host's game may close the silent connection while it listens; a "then the Steam connection closed" line after `PASS` is expected. Phone-to-host forwarding is only exercised by a phone session.
 
 Live acceptance: friend hosts an unmodified matching desktop game; the iPhone joins through Linux; both select characters, enter combat, play cards, finish a turn and change rooms with no desync. Then verify dropped connections fail clearly and leave no orphaned lobby. This requires the compatible launcher IPA, a signed-in Steam account and two players on the exact same game version; automated protocol tests do not establish that compatibility.
 
