@@ -108,8 +108,9 @@ public sealed class SteamBackend(BridgeOptions options, ILogger<SteamBackend> lo
                                 }
                             }
                         }
-                        catch (InvalidOperationException)
+                        catch (InvalidOperationException error)
                         {
+                            logger.LogWarning("Closing the Steam peer transport: {Reason}", error.Message);
                             _notify?.Invoke(new("transport_error", new { reason = "Native receive failed or exceeded the bridge limit." }));
                             Disconnect();
                         }
@@ -381,12 +382,13 @@ public sealed class SteamBackend(BridgeOptions options, ILogger<SteamBackend> lo
                 {
                     var message = SteamNetworkingMessage_t.FromIntPtr(messages[i]);
                     if (message.m_identityPeer.GetSteamID64() != _peer) continue;
-                    if (message.m_cbSize is <= 0 or > BridgePacket.MaxPayload || !_channels.Contains(message.m_nChannel))
-                        throw new InvalidOperationException("Steam packet exceeds the configured size or channels.");
+                    if (message.m_cbSize is <= 0 or > BridgePacket.MaxPayload
+                        || NativeChannels.ForBridge(options.Transport, message.m_nChannel, _channels) is not int packetChannel)
+                        throw new InvalidOperationException($"Steam packet refused: bytes={message.m_cbSize}, channel={message.m_nChannel}.");
                     byte[] payload = new byte[message.m_cbSize];
                     Marshal.Copy(message.m_pData, payload, 0, payload.Length);
                     if (++_receivedPackets == 1) logger.LogInformation("First host packet received: bytes={Bytes}, flags={Flags}, channel={Channel}.", payload.Length, message.m_nFlags, message.m_nChannel);
-                    _packet?.Invoke(new(_peer, message.m_nChannel, (message.m_nFlags & Constants.k_nSteamNetworkingSend_Reliable) != 0, payload));
+                    _packet?.Invoke(new(_peer, packetChannel, (message.m_nFlags & Constants.k_nSteamNetworkingSend_Reliable) != 0, payload));
                 }
             }
             finally
