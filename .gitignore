@@ -1,0 +1,44 @@
+# Generated builds, local dependencies and diagnostics.
+.work/
+.tools/
+.local/
+.venv/
+**/bin/
+**/obj/
+**/__pycache__/
+TestResults/
+*.log
+*.binlog
+*.jsonl
+
+# Private configuration and persistent Steam state.
+.env
+.env.*
+!.env.example
+compose.env
+bridge-token
+phone-pairing.txt
+.vnc/
+.local/share/Steam/
+steamapps/
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Native libraries, game files and build archives.
+*.dll
+*.exe
+*.pdb
+*.so
+*.dylib
+*.pck
+*.zip
+*.tar.gz
+
+# Editor state.
+.idea/
+.vscode/
+.vs/
+*.user
+.DS_Store
