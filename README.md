@@ -2,7 +2,7 @@
 
 Experimental Linux server for connecting the STS2 Mobile iPhone launcher to friends hosting Slay the Spire 2 on Steam. The iPhone runs the game locally. The server owns the Steam networking session and forwards the game's packets.
 
-**Live multiplayer joining remains unresolved.** Steam sign-in, friend discovery, lobby entry and native peer connection have worked in live tests. The phone then disconnected before exchanging game packets: the bridge refused the host's first message because Steam reports channel -1 for connection messages. That refusal is fixed but not yet verified live. The 56 automated bridge tests exercise an in-process backend, the client adapter, the native channel mapping, offline grace and lobby refusal text. The Steamworks backend itself runs only against live Steam; `tools/SteamBridgeProbe` checks its join path from the server.
+**Live multiplayer joining remains unresolved.** Steam sign-in, friend discovery, lobby entry and native peer connection have worked in live tests. The phone then disconnected before exchanging game packets: the bridge refused the host's first message because Steam reports channel -1 for connection messages. That refusal is fixed but not yet verified live. The 64 automated bridge tests exercise an in-process backend, the client adapter, the native channel mapping, offline grace, lobby refusal text and name fallbacks. The Steamworks backend itself runs only against live Steam; `tools/SteamBridgeProbe` checks its join path from the server.
 
 ## Included code
 
